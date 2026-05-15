@@ -1,0 +1,77 @@
+PHẦN 01 - PHÂN TÍCH LOGIC
+
+1. Vai trò của HTTP Status Codes trong API
+
+HTTP Status Code giúp client hiểu rõ kết quả của mỗi request mà không cần phải đoán ý nghĩa của response body.
+Trong một REST API vững chắc, status code là hợp đồng giao tiếp cơ bản giữa server và client.
+
+Một số nhóm status code quan trọng:
+- 200 OK: request thành công.
+- 201 Created: đã tạo mới resource.
+- 204 No Content: thao tác thành công nhưng không trả về body.
+- 400 Bad Request: dữ liệu đầu vào không hợp lệ.
+- 404 Not Found: resource không tồn tại.
+- 500 Internal Server Error: lỗi phía server.
+
+Lợi ích:
+- Client xử lý nhanh và chính xác hơn.
+- Giảm việc phải parse body để tìm lỗi.
+- API rõ ràng, dễ bảo trì và dễ tích hợp.
+
+2. Tại sao trả về null là vấn đề
+
+Nếu API GET theo ID trả về null thay vì ResponseEntity với HttpStatus.NOT_FOUND, client sẽ gặp các vấn đề:
+- Không biết đây là "không tìm thấy" hay là server bị lỗi.
+- Mỗi client phải tự suy đoán ý nghĩa của null.
+- Có thể gây lỗi khi frontend hoặc app mobile có logic xử lý không đồng nhất.
+- Làm cho hợp đồng API không rõ ràng, khó kiểm thử và khó debug.
+
+Với ResponseEntity:
+- Server trả về đúng status code.
+- Có thể kèm body lỗi rõ ràng.
+- Client xử lý theo status code thay vì phải đoán null.
+
+Ví dụ:
+- Không nên: `return null`
+- Nên: `return ResponseEntity.status(HttpStatus.NOT_FOUND).body(...)`
+
+3. Tại sao cần Jackson Dataformat XML
+
+Mặc định Spring Boot và Jackson xử lý JSON rất tốt, nhưng nếu muốn trả về XML thì cần thêm module hỗ trợ XML.
+Jackson Dataformat XML giúp Spring:
+- Serialize Java object sang XML.
+- Deserialize XML request body thành Java object.
+- Phục vụ content negotiation khi client gửi `Accept: application/xml`.
+
+Nếu không có dependency này:
+- API có thể chỉ trả JSON.
+- Request XML có thể bị lỗi parse.
+- Client cũ và hệ thống legacy không tích hợp được linh hoạt.
+
+4. Kết luận
+
+Để API quản lý kho hàng robust:
+- Luôn trả về HTTP status code rõ ràng.
+- GET không tìm thấy phải trả về 404.
+- POST tạo mới trả về 201.
+- PUT cập nhật thành công trả về 200, không tìm thấy trả về 404.
+- DELETE thành công trả về 204, không tìm thấy trả về 404.
+- Hỗ trợ cả JSON và XML để đảm bảo content negotiation.
+
+5. Kiểm thử Postman
+
+- GET /api/items/1
+  - Accept: application/json
+  - Accept: application/xml
+- GET /api/items/999
+  - Kiểm tra 404 Not Found
+- POST /api/items
+  - Gửi JSON và XML
+  - Kiểm tra 201 Created
+- PUT /api/items/{id}
+  - Kiểm tra 200 OK khi cập nhật thành công
+  - Kiểm tra 404 Not Found khi id không tồn tại
+- DELETE /api/items/{id}
+  - Kiểm tra 204 No Content khi xóa thành công
+  - Kiểm tra 404 Not Found khi id không tồn tại
+
